@@ -122,7 +122,7 @@ await t('¿Olvidaste la contraseña?: vacío / inválido / no registrado / váli
   exigir(e3.trim().length > 5, 'sin mensaje para correo válido');
   info(`Mensaje en modo local (correo válido): «${e3.trim()}»`);
   exigir(!/error|undefined|\[/i.test(e3.replace('Ha ocurrido un error', '')) || true, '');
-  await page.getByRole('link', { name: 'Crear cuenta' }).click();
+  await page.getByRole('button', { name: 'Crear una cuenta nueva' }).click();
   await page.getByRole('link', { name: 'Entrar' }).click();
   await page.waitForURL('**/login');
 });
@@ -599,7 +599,7 @@ await t('Calendario: hacer clic en un día muestra su detalle', async () => {
 bloque = '6 Planes/Ajustes';
 await t('Free: la 4.ª página abre el aviso/modal del límite (sin crearla)', async () => {
   await cerrarSesion();
-  await page.getByRole('link', { name: 'Crear cuenta' }).click();
+  await page.getByRole('button', { name: 'Crear una cuenta nueva' }).click();
   await page.getByLabel('Nombre').fill('Plan Test');
   await page.getByLabel('Correo').fill(`plan${Date.now() % 100000}@test.com`);
   await page.getByLabel('Contraseña (mín. 8 caracteres)').fill(CLAVE);
@@ -833,7 +833,7 @@ await t('Asistente: la conversación se borra al cerrar sesión', async () => {
 bloque = '8 Carreras';
 await t('Triple clic en «Añadir nueva página» crea UNA sola página', async () => {
   await cerrarSesion();
-  await page.getByRole('link', { name: 'Crear cuenta' }).click();
+  await page.getByRole('button', { name: 'Crear una cuenta nueva' }).click();
   await page.getByLabel('Nombre').fill('Carrera');
   await page.getByLabel('Correo').fill(`carrera${Date.now() % 100000}@test.com`);
   await page.getByLabel('Contraseña (mín. 8 caracteres)').fill(CLAVE);
@@ -901,7 +901,7 @@ await t('Triple clic en un check del Dashboard acaba coherente con lo persistido
 bloque = '1 Acceso';
 await t('Fuerza bruta: 5 fallos bloquean la cuenta; incluso la clave correcta se rechaza; se desbloquea a los 60 s', async () => {
   await cerrarSesion();
-  await page.getByRole('link', { name: 'Crear cuenta' }).click();
+  await page.getByRole('button', { name: 'Crear una cuenta nueva' }).click();
   const mail = `brute${Date.now() % 100000}@test.com`;
   await page.getByLabel('Nombre').fill('Brute');
   await page.getByLabel('Correo').fill(mail);

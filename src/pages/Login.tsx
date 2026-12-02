@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { mensajeDeError, useAuth } from '../context/AuthContext';
 import AuthShell from '../components/AuthShell';
 import GoogleButton from '../components/GoogleButton';
@@ -17,12 +17,14 @@ export default function Login() {
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [busy, setBusy] = useState(false);
+  const [avisoGoogle, setAvisoGoogle] = useState(false); // sin Firebase, explica por qué «Continuar con Google» no está activo
 
   if (!loading && user) return <Navigate to={destino} replace />;
 
   async function ejecutar(accion: () => Promise<void>, alTerminar?: () => void) {
     setError('');
     setInfo('');
+    setAvisoGoogle(false);
     setBusy(true);
     try {
       await accion();
@@ -32,6 +34,17 @@ export default function Login() {
     } finally {
       setBusy(false);
     }
+  }
+
+  function conGoogle() {
+    if (!backend.supportsGoogle) {
+      // En modo local no hay Firebase: en vez de ocultar el botón se explica qué hace falta para activarlo
+      setError('');
+      setInfo('');
+      setAvisoGoogle(true);
+      return;
+    }
+    void ejecutar(loginWithGoogle, () => navigate(destino, { replace: true }));
   }
 
   function enviar(e: FormEvent) {
@@ -52,29 +65,27 @@ export default function Login() {
 
   return (
     <AuthShell title="Bienvenido de nuevo" subtitle="Entra para seguir con tus hábitos.">
-      {backend.supportsGoogle ? (
-        <>
-          <GoogleButton
+      <div className="grid gap-2">
+        {modoLocal && (
+          <button
+            type="button"
+            className="btn w-full"
             disabled={busy}
-            onClick={() => void ejecutar(loginWithGoogle, () => navigate(destino, { replace: true }))}
-          />
-          <p className="my-4 text-center text-xs text-muted">o con tu correo</p>
-        </>
-      ) : (
-        modoLocal && (
-          <>
-            <button
-              type="button"
-              className="btn w-full"
-              disabled={busy}
-              onClick={() => void ejecutar(() => login(DEMO_EMAIL, DEMO_PASSWORD), () => navigate(destino, { replace: true }))}
-            >
-              Explorar demo interactiva
-            </button>
-            <p className="my-4 text-center text-xs text-muted">o con tu correo</p>
-          </>
-        )
+            onClick={() => void ejecutar(() => login(DEMO_EMAIL, DEMO_PASSWORD), () => navigate(destino, { replace: true }))}
+          >
+            Explorar demo interactiva
+          </button>
+        )}
+        <GoogleButton disabled={busy} onClick={conGoogle} />
+      </div>
+      {avisoGoogle && (
+        <div role="status" className="mt-3 rounded-md border border-line bg-side p-3 text-sm" data-testid="aviso-google">
+          <strong>El acceso con Google aún no está activado.</strong> Necesita las credenciales de Firebase: copia <code>.env.example</code> como <code>.env</code> y
+          rellena las variables <code>VITE_FIREBASE_*</code> (o añádelas en las variables de entorno de tu hosting) y vuelve a compilar. Mientras tanto puedes
+          explorar la demo o crear una cuenta con tu correo: todo funciona igual, guardado en este navegador.
+        </div>
       )}
+      <p className="my-4 text-center text-xs text-muted">o con tu correo</p>
 
       <form onSubmit={enviar} className="grid gap-3" noValidate>
         <label className="grid gap-1 text-sm text-muted">
@@ -108,15 +119,15 @@ export default function Login() {
         <button className="btn btn-primary" type="submit" disabled={busy || !email || !password}>
           {busy ? 'Entrando…' : 'Entrar'}
         </button>
+        <button type="button" className="btn w-full" disabled={busy} onClick={() => navigate('/registro')}>
+          Crear una cuenta nueva
+        </button>
       </form>
 
-      <div className="mt-4 flex justify-between text-sm">
+      <div className="mt-4 text-sm">
         <button type="button" className="text-accent hover:underline" onClick={olvido} disabled={busy}>
           ¿Olvidaste la contraseña?
         </button>
-        <Link to="/registro" className="text-accent hover:underline">
-          Crear cuenta
-        </Link>
       </div>
     </AuthShell>
   );

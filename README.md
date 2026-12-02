@@ -18,7 +18,7 @@
 ![Electron](https://img.shields.io/badge/Electron-45-47848F?logo=electron&logoColor=white)
 ![Capacitor](https://img.shields.io/badge/Capacitor-8-119EFF?logo=capacitor&logoColor=white)
 ![Unit tests](https://img.shields.io/badge/unit%20tests-102%20passing-brightgreen)
-![E2E](https://img.shields.io/badge/E2E%20checks-189%20passing-brightgreen)
+![E2E](https://img.shields.io/badge/E2E%20checks-201%20passing-brightgreen)
 
 [Live deployment](#live-deployment-vercel--cloudflare-pages) · [Security](SECURITY.md) · [Multiplatform guide](docs/MULTIPLATAFORMA.md) · [Diagrams](docs/diagramas/)
 
@@ -85,12 +85,13 @@ startup. Full diagrams (architecture, data model, auth and AI flows) are in [`do
 | E2E — full QA audit (8 areas: auth, navigation, dashboard, pages, calendar, plans, AI assistant, race conditions) | Playwright | ✅ **64 / 64** |
 | E2E — onboarding checklist & interactive product tour | Playwright | ✅ **23 / 23** |
 | E2E — page templates, trend chart and command-palette actions | Playwright | ✅ **25 / 25** |
+| E2E — sign-in screen (prominent sign-up button, Google button with a friendly notice in local mode) | Playwright | ✅ **12 / 12** |
 | E2E — static-hosting simulation (Vercel-style headers, SPA routing, CSP, offline, clean console) | Playwright | ✅ **13 / 13** |
 | E2E — backup & restore, lazy loading and bundle size | Playwright | ✅ **11 / 11** |
 | E2E — PWA installability & **offline mode** (including lazy chunks) | Playwright + CDP | ✅ **12 / 12** |
 | E2E — Electron (also against the packaged `.exe`) | Playwright `_electron` | ✅ **18 / 18** |
 
-That is **102 unit tests + 189 E2E checks (291 in total)** across Web, PWA and Electron. The QA audit surfaced and fixed real defects, including a double-click race condition that created duplicate pages and could bypass the Free-plan limit. Beyond passing, the tests were verified to *catch regressions*: the brute-force
+That is **102 unit tests + 201 E2E checks (303 in total)** across Web, PWA and Electron. The QA audit surfaced and fixed real defects, including a double-click race condition that created duplicate pages and could bypass the Free-plan limit. Beyond passing, the tests were verified to *catch regressions*: the brute-force
 lockout and the cross-user isolation were deliberately broken, and the corresponding tests failed.
 
 ## Getting started
@@ -155,6 +156,7 @@ npm test                  # 102 unit tests
 node e2e/run.mjs          # 23 web checks   (with `npm run dev` running)
 node e2e/auditoria.mjs    # 64-check QA audit (with `npm run dev` running; ~4 min)
 node e2e/onboarding.mjs  # 23 onboarding & guided-tour checks (with `npm run dev` running)
+node e2e/login.mjs        # 12 sign-in screen checks (with `npm run dev` running)
 node e2e/despliegue.mjs    # 13 hosting checks: serves dist/ like Vercel — headers, SPA routing, offline PWA, CSP, zero console errors (run `npm run build` first)
 node e2e/ux.mjs           # 25 templates / trend chart / command-palette checks (with `npm run dev` running)
 node e2e/copia.mjs        # 11 backup/restore + lazy-loading checks (with `npm run build && npm run preview` running; BASE_URL=http://localhost:4173)

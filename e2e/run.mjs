@@ -214,7 +214,7 @@ await paso('Cerrar sesión devuelve al login y cierra el acceso', async () => {
 });
 
 await paso('Registro de un usuario nuevo y aislamiento: no ve las páginas del demo', async () => {
-  await page.getByRole('link', { name: 'Crear cuenta' }).click();
+  await page.getByRole('button', { name: 'Crear una cuenta nueva' }).click();
   await page.getByLabel('Nombre').fill('Ana Test');
   await page.getByLabel('Correo').fill('ana@test.com');
   await page.getByLabel('Contraseña (mín. 8 caracteres)').fill('secreto123');
