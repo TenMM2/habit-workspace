@@ -17,8 +17,8 @@
 ![PWA](https://img.shields.io/badge/PWA-offline-5A0FC8?logo=pwa&logoColor=white)
 ![Electron](https://img.shields.io/badge/Electron-45-47848F?logo=electron&logoColor=white)
 ![Capacitor](https://img.shields.io/badge/Capacitor-8-119EFF?logo=capacitor&logoColor=white)
-![Unit tests](https://img.shields.io/badge/unit%20tests-78%20passing-brightgreen)
-![E2E](https://img.shields.io/badge/E2E%20checks-151%20passing-brightgreen)
+![Unit tests](https://img.shields.io/badge/unit%20tests-92%20passing-brightgreen)
+![E2E](https://img.shields.io/badge/E2E%20checks-176%20passing-brightgreen)
 
 [Security](SECURITY.md) · [Multiplatform guide](docs/MULTIPLATAFORMA.md) · [Diagrams](docs/diagramas/)
 
@@ -62,10 +62,12 @@ startup. Full diagrams (architecture, data model, auth and AI flows) are in [`do
 - **Flicker-free Dark/Light theming** — CSS-variable design tokens, dark by default, applied by an external pre-paint script (keeps the CSP strict).
 - **Dynamic habit pages** — inline-editable banner (gallery, URL or compressed upload), overlapping avatar, title, quote and rules.
 - **Monthly tracker with no horizontal scroll** — a CSS grid (`minmax(0, 1fr)`) that fits any viewport, including phones; one-tap check-ins, per-day notes and filters.
-- **Dashboard & calendar** — streak, today's habits, weekly completion rate, monthly calendar, `Ctrl + K` quick search.
+- **Smart page templates** — "+" opens a one-click picker with four starting points (*Blank*, *Morning routine & energy*, *Gym & nutrition*, *Deep Work & study*), each pre-filled with banner, emoji, quote, rules and habits. The Free-plan limit and the anti-double-click lock apply to every creation path.
+- **Dashboard & calendar** — streak, today's habits, weekly completion rate, a dependency-free **14-day trend chart** (responsive SVG that draws at its container's real width, themed with CSS variables, no horizontal overflow), monthly calendar with per-day detail.
+- **Command palette (`Ctrl + K`)** — search pages and habits (accent-insensitive, ranked by relevance) and run quick actions: *New page*, *Toggle theme*, *Open AI assistant*, *Show tutorial* and *Settings*. Modals trap and restore keyboard focus.
 - **Onboarding & interactive product tour** — a "First steps" checklist on the dashboard (7 steps that complete themselves when the user performs the real action, persisted in IndexedDB, hideable and resettable) plus a dependency-free spotlight tour (`<OnboardingTour />`) with floating popovers that highlight the real UI element, navigate across screens, adapt to mobile and support keyboard control. Auto-launches once for new accounts.
 - **Context-aware AI assistant (Gemini 3.5 Flash)** — receives a compact summary of the last 30 days, answers weekly summaries and "what am I failing?" questions, and proposes new pages. **Hardened against prompt injection**: user data is fenced as *data, not instructions*, model output is schema-validated, and nothing is created without explicit user confirmation.
-- **Fast first load** — route and modal code-splitting (`React.lazy` + `Suspense`): the main bundle is **224 kB** (was 1,020 kB); the calendar, habit pages, settings, assistant and tour load on demand and are prefetched when the browser is idle, with a loading state that never flickers. The Firebase SDK is only downloaded when Firebase is configured, and every chunk is precached so the whole app still works offline.
+- **Fast first load** — route and modal code-splitting (`React.lazy` + `Suspense`): the main bundle is **232 kB** (was 1,020 kB); the calendar, habit pages, settings, assistant and tour load on demand and are prefetched when the browser is idle, with a loading state that never flickers. The Firebase SDK is only downloaded when Firebase is configured, and every chunk is precached so the whole app still works offline.
 - **Backup & restore (Local-First safety net)** — *Settings → Account → Backup*: export a timestamped `.json` (profile preferences, pages, daily check-ins and notes — strictly scoped to the signed-in user, never email, plan or billing) and import it back. Import is validated strictly (schema, types, limits, 5 MB cap, unknown fields and prototype-pollution keys rejected), merges instead of overwriting and respects the Free-plan page limit.
 - **Graceful degradation** — if the API key, PHP, quota or network is unavailable, a deterministic local fallback assistant takes over.
 - **Accounts & plans** — profile, avatar, default banner, email/password changes, Free/Pro plans with usage and a sandbox billing preview (try every Pro feature at no cost).
@@ -77,16 +79,17 @@ startup. Full diagrams (architecture, data model, auth and AI flows) are in [`do
 | Level | Tool | Result |
 |---|---|---|
 | Strict type-check | `tsc --noEmit` | ✅ no errors |
-| Production build | `vite build` | ✅ (main bundle 224 kB · 73 kB gzipped; no chunk-size warning) |
-| Unit / integration | Vitest + fake-indexeddb | ✅ **78 / 78** |
+| Production build | `vite build` | ✅ (main bundle 232 kB · 75 kB gzipped; no chunk-size warning) |
+| Unit / integration | Vitest + fake-indexeddb | ✅ **92 / 92** |
 | E2E — web (Chrome) | Playwright | ✅ **23 / 23** |
 | E2E — full QA audit (8 areas: auth, navigation, dashboard, pages, calendar, plans, AI assistant, race conditions) | Playwright | ✅ **64 / 64** |
 | E2E — onboarding checklist & interactive product tour | Playwright | ✅ **23 / 23** |
+| E2E — page templates, trend chart and command-palette actions | Playwright | ✅ **25 / 25** |
 | E2E — backup & restore, lazy loading and bundle size | Playwright | ✅ **11 / 11** |
 | E2E — PWA installability & **offline mode** (including lazy chunks) | Playwright + CDP | ✅ **12 / 12** |
 | E2E — Electron (also against the packaged `.exe`) | Playwright `_electron` | ✅ **18 / 18** |
 
-That is **78 unit tests + 151 E2E checks (229 in total)** across Web, PWA and Electron. The QA audit surfaced and fixed real defects, including a double-click race condition that created duplicate pages and could bypass the Free-plan limit. Beyond passing, the tests were verified to *catch regressions*: the brute-force
+That is **92 unit tests + 176 E2E checks (268 in total)** across Web, PWA and Electron. The QA audit surfaced and fixed real defects, including a double-click race condition that created duplicate pages and could bypass the Free-plan limit. Beyond passing, the tests were verified to *catch regressions*: the brute-force
 lockout and the cross-user isolation were deliberately broken, and the corresponding tests failed.
 
 ## Getting started
@@ -147,10 +150,11 @@ npm run cap:android     # build + sync + open Android Studio (requires the Andro
 ### Tests
 
 ```bash
-npm test                  # 78 unit tests
+npm test                  # 92 unit tests
 node e2e/run.mjs          # 23 web checks   (with `npm run dev` running)
 node e2e/auditoria.mjs    # 64-check QA audit (with `npm run dev` running; ~4 min)
 node e2e/onboarding.mjs  # 23 onboarding & guided-tour checks (with `npm run dev` running)
+node e2e/ux.mjs           # 25 templates / trend chart / command-palette checks (with `npm run dev` running)
 node e2e/copia.mjs        # 11 backup/restore + lazy-loading checks (with `npm run build && npm run preview` running; BASE_URL=http://localhost:4173)
 node e2e/pwa.mjs          # 12 PWA checks   (with `npm run preview` running)
 node e2e/electron.mjs     # 18 Electron checks

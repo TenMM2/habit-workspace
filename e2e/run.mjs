@@ -241,6 +241,7 @@ await paso('Móvil: tracker de una página sin scroll horizontal', async () => {
   await page.reload();
   await page.getByRole('button', { name: /barra lateral/ }).click();
   await page.getByRole('button', { name: 'Añadir nueva página' }).last().click();
+  await page.getByRole('button', { name: 'Usar plantilla En blanco' }).click(); // el «+» abre el selector de plantillas
   await page.getByLabel('Título de la página').waitFor();
   await page.getByRole('table', { name: 'Seguimiento diario' }).waitFor();
   const s = await sinScrollLateral();

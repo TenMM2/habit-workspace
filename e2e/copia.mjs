@@ -241,6 +241,7 @@ await paso('Límite del plan Free al importar: con 3 páginas, la copia no se im
   await registrar('Limite');
   for (let i = 0; i < 3; i++) {
     await page.locator('aside:visible').first().getByRole('button', { name: 'Añadir nueva página' }).first().click();
+    await page.getByRole('button', { name: 'Usar plantilla En blanco' }).click();
     await page.waitForFunction((n) => document.querySelectorAll('nav[aria-label="Páginas de hábitos"] a').length === n, i + 1);
     await page.waitForTimeout(250);
   }

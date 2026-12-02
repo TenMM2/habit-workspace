@@ -516,6 +516,7 @@ await t('Tracker: filtros todos / pendientes / completos y navegación entre mes
 await t('Crear páginas nuevas con «+» (sidebar) y desde el Dashboard; navega a la nueva', async () => {
   const urlAntes = page.url();
   await page.locator('aside').first().getByRole('button', { name: 'Añadir nueva página' }).first().click();
+  await page.getByRole('button', { name: 'Usar plantilla En blanco' }).click(); // el «+» abre el selector de plantillas
   await page.waitForFunction((u) => location.href !== u && location.pathname.startsWith('/p/'), urlAntes);
   await page.getByLabel('Título de la página').waitFor();
   const tit = await page.getByLabel('Título de la página').inputValue();
@@ -610,6 +611,7 @@ await t('Free: la 4.ª página abre el aviso/modal del límite (sin crearla)', a
   const nueva = page.locator('aside').first().getByRole('button', { name: 'Añadir nueva página' }).first();
   for (let i = 0; i < 3; i++) {
     await nueva.click();
+    await page.getByRole('button', { name: 'Usar plantilla En blanco' }).click();
     await page.waitForURL('**/p/*');
     await page.getByLabel('Título de la página').waitFor();
     await page.waitForTimeout(250);
@@ -639,6 +641,7 @@ await t('Plan Pro (vista previa): crea 4.ª y 5.ª página y genera factura', as
   const nueva = page.locator('aside').first().getByRole('button', { name: 'Añadir nueva página' }).first();
   for (let i = 0; i < 2; i++) {
     await nueva.click();
+    await page.getByRole('button', { name: 'Usar plantilla En blanco' }).click();
     await page.waitForURL('**/p/*');
     await page.getByLabel('Título de la página').waitFor();
     await page.waitForTimeout(250);
@@ -839,7 +842,8 @@ await t('Triple clic en «Añadir nueva página» crea UNA sola página', async 
   await page.getByText('Aún no tienes páginas').waitFor();
   await page.getByRole('dialog', { name: 'Tour guiado' }).waitFor({ timeout: 5000 }).catch(() => {}); // el tour llega tras su descarga diferida
   await page.keyboard.press('Escape'); // cierra el tour guiado que se lanza solo en cuentas nuevas
-  await page.getByRole('button', { name: 'Crear mi primera página' }).click({ clickCount: 3, delay: 10 });
+  await page.getByRole('button', { name: 'Crear mi primera página' }).click();
+  await page.getByRole('button', { name: 'Usar plantilla En blanco' }).click({ clickCount: 3, delay: 10 }); // triple clic sobre la plantilla
   await page.waitForURL('**/p/*');
   await page.waitForTimeout(1200);
   const n = await page.locator('nav[aria-label="Páginas de hábitos"] a').count();
@@ -847,12 +851,20 @@ await t('Triple clic en «Añadir nueva página» crea UNA sola página', async 
 });
 await t('Triple clic en «+» con 2 páginas en Free NO supera el límite de 3', async () => {
   await page.locator('aside').first().getByRole('button', { name: 'Añadir nueva página' }).first().click();
+  await page.getByRole('button', { name: 'Usar plantilla En blanco' }).click();
   await page.waitForTimeout(600);
-  await page.locator('aside').first().getByRole('button', { name: 'Añadir nueva página' }).first().click({ clickCount: 4, delay: 5 });
+  await page.locator('aside').first().getByRole('button', { name: 'Añadir nueva página' }).first().click();
+  await page.getByRole('button', { name: 'Usar plantilla En blanco' }).click({ clickCount: 4, delay: 5 }); // clics rápidos sobre la plantilla
   await page.waitForTimeout(1500);
+  let n = await page.locator('nav[aria-label="Páginas de hábitos"] a').count();
+  exigir(n === 3, `con clics rápidos debían quedar 3 páginas y hay ${n}`);
+  // con el límite alcanzado, el «+» ya no abre el selector sino el aviso del plan
+  await page.locator('aside').first().getByRole('button', { name: 'Añadir nueva página' }).first().click();
+  await page.getByRole('dialog', { name: 'Ajustes' }).waitFor();
+  exigir((await page.getByRole('dialog', { name: 'Nueva página' }).count()) === 0, 'el selector de plantillas se abrió con el límite Free alcanzado');
   await page.keyboard.press('Escape');
-  const n = await page.locator('nav[aria-label="Páginas de hábitos"] a').count();
-  exigir(n <= 3, `Free superó el límite con clics rápidos: ${n} páginas`);
+  n = await page.locator('nav[aria-label="Páginas de hábitos"] a').count();
+  exigir(n === 3, `Free superó el límite: ${n} páginas`);
 });
 await t('Triple clic en una casilla del tracker acaba en un estado coherente (impar → marcado)', async () => {
   await page.locator('nav[aria-label="Páginas de hábitos"] a').first().click();

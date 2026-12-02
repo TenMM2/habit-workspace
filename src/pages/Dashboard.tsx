@@ -1,12 +1,13 @@
 import { Link } from 'react-router-dom';
 import { Flame, Layers, Plus, Target, TrendingUp } from 'lucide-react';
 import FirstSteps from '../components/FirstSteps';
+import TendenciaSemanal from '../components/TendenciaSemanal';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
 import { useAllDays } from '../hooks/useDays';
 import { greeting, lastDays, todayISO } from '../lib/dates';
 import { marcarHabito } from '../lib/db';
-import { hechosEnDia, porcentajeUltimosDias, rachaGlobal, resumenDia } from '../lib/stats';
+import { hechosEnDia, porcentajeUltimosDias, rachaGlobal, resumenDia, tendencia } from '../lib/stats';
 
 const VENTANA = 60; // días que se consultan para la racha
 
@@ -52,6 +53,8 @@ export default function Dashboard({ onNewPage }: Props) {
           </div>
         ))}
       </div>
+
+      {pages.length > 0 && <TendenciaSemanal puntos={tendencia(pages, data, hoy, 14)} hoy={hoy} />}
 
       <FirstSteps />
 

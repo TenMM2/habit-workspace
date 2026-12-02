@@ -8,12 +8,6 @@ import { marcarPaso } from './onboarding';
 // Fachada sobre el backend activo (Firebase o local). Los componentes solo usan estas funciones.
 export { nuevoId };
 
-export async function crearPagina(uid: string, titulo: string, banner: string): Promise<string> {
-  const id = await backend.pages.create(uid, titulo, banner);
-  marcarPaso(uid, 'pagina');
-  return id;
-}
-
 export async function crearPaginaCon(uid: string, pagina: Omit<HabitPage, 'id'>): Promise<string> {
   const id = await backend.pages.createFrom(uid, pagina);
   marcarPaso(uid, 'pagina');

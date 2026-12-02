@@ -52,3 +52,19 @@ export function porcentajeUltimosDias(pages: HabitPage[], data: DaysByPage, hoy:
   }
   return total === 0 ? 0 : Math.round((hechos * 100) / total);
 }
+
+export interface PuntoTendencia {
+  fecha: string;
+  hechos: number;
+  total: number;
+  /** Porcentaje de hábitos cumplidos ese día (0–100); 0 si no hay hábitos. */
+  pct: number;
+}
+
+/** Cumplimiento diario de los últimos `n` días (el último es hoy), de más antiguo a más reciente. */
+export function tendencia(pages: HabitPage[], data: DaysByPage, hoy: string, n: number): PuntoTendencia[] {
+  return lastDays(hoy, n).map((fecha) => {
+    const { hechos, total } = resumenDia(pages, data, fecha);
+    return { fecha, hechos, total, pct: total === 0 ? 0 : Math.round((hechos * 100) / total) };
+  });
+}

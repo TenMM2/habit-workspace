@@ -10,12 +10,16 @@ import ThemeToggle from './ThemeToggle';
 const SettingsModal = lazy(() => import('./SettingsModal'));
 const AssistantWidget = lazy(() => import('./AssistantWidget'));
 const OnboardingTour = lazy(() => import('./OnboardingTour'));
+const PlantillasModal = lazy(() => import('./PlantillasModal'));
 import { TourContext } from '../context/TourContext';
 import { guardarOnboarding, inferirPasos, PASOS, type PasoId } from '../lib/onboarding';
 import { useAuth } from '../context/AuthContext';
 import { useData } from '../context/DataContext';
 import { DEFAULT_BANNER } from '../lib/banners';
-import { crearPagina } from '../lib/db';
+import { crearPaginaCon } from '../lib/db';
+import { PLANTILLAS, paginaDesdePlantilla, type PlantillaId } from '../lib/plantillas';
+import { useTheme } from '../context/ThemeContext';
+import type { AccionId } from '../lib/paleta';
 import { FREE_PAGE_LIMIT } from '../types';
 
 const CLAVE_COLAPSADA = 'hw-sidebar-collapsed';
@@ -33,6 +37,7 @@ export default function Layout() {
   const { pages, plan, profile, error, loading } = useData();
   const navigate = useNavigate();
   const location = useLocation();
+  const { toggleTheme } = useTheme();
 
   const [colapsada, setColapsada] = useState(leerColapsada); // escritorio
   const [cajon, setCajon] = useState(false); // móvil / tablet
@@ -41,6 +46,8 @@ export default function Layout() {
   const [asistente, setAsistente] = useState(false);
   const [avisoLimite, setAvisoLimite] = useState(false);
   const creando = useRef(false); // evita páginas duplicadas (y saltarse el límite Free) con clics rápidos
+  const [eligiendoPlantilla, setEligiendoPlantilla] = useState(false); // selector de plantillas abierto
+  const [creandoPlantilla, setCreandoPlantilla] = useState(false); // mientras se crea, el selector no admite otra elección
   const [ajustesKey, setAjustesKey] = useState(0); // fuerza un modal nuevo (pestaña inicial correcta) cada vez que se abre
   const [tour, setTour] = useState<number | null>(null); // índice del paso del tour guiado, o null si está cerrado
   const abiertoPorTour = useRef(false);
@@ -60,6 +67,7 @@ export default function Layout() {
       void import('./SettingsModal');
       void import('./AssistantWidget');
       void import('./OnboardingTour');
+      void import('./PlantillasModal');
       void import('../pages/CalendarView');
       void import('../pages/HabitPageView');
     };
@@ -89,24 +97,45 @@ export default function Layout() {
     setAjustes(pestana);
   }, []);
 
+  /** Crea la página de una plantilla. El cerrojo y la comprobación del límite Free viven aquí, así valen para cualquier forma de llegar. */
+  const crearDesdePlantilla = useCallback(
+    async (id: PlantillaId) => {
+      if (!user || creando.current) return;
+      if (plan === 'free' && pages.length >= FREE_PAGE_LIMIT) {
+        setEligiendoPlantilla(false);
+        abrirAjustes('plan', true);
+        return;
+      }
+      const plantilla = PLANTILLAS.find((p) => p.id === id);
+      if (!plantilla) return;
+      creando.current = true;
+      setCreandoPlantilla(true);
+      try {
+        const paginaId = await crearPaginaCon(user.uid, paginaDesdePlantilla(plantilla, profile?.bannerURL ?? DEFAULT_BANNER));
+        setEligiendoPlantilla(false);
+        setCajon(false);
+        navigate(`/p/${paginaId}`);
+      } catch {
+        alert('No se pudo crear la página. Inténtalo de nuevo.');
+      } finally {
+        setCreandoPlantilla(false);
+        // Se libera tras un instante para que `pages` ya refleje la página nueva antes de comprobar el límite otra vez
+        setTimeout(() => (creando.current = false), 150);
+      }
+    },
+    [user, plan, pages.length, profile?.bannerURL, navigate, abrirAjustes]
+  );
+
+  /** «+» / «Crear mi primera página»: con plan Free lleno avisa del límite; si no, abre el selector de plantillas. */
   const nuevaPagina = useCallback(async () => {
-    if (!user || creando.current) return;
+    if (!user) return;
     if (plan === 'free' && pages.length >= FREE_PAGE_LIMIT) {
       abrirAjustes('plan', true);
       return;
     }
-    creando.current = true;
-    try {
-      const id = await crearPagina(user.uid, 'Nueva página', profile?.bannerURL ?? DEFAULT_BANNER);
-      setCajon(false);
-      navigate(`/p/${id}`);
-    } catch {
-      alert('No se pudo crear la página. Inténtalo de nuevo.');
-    } finally {
-      // Se libera tras un instante para que `pages` ya refleje la página nueva antes de comprobar el límite otra vez
-      setTimeout(() => (creando.current = false), 150);
-    }
-  }, [user, plan, pages.length, profile?.bannerURL, navigate, abrirAjustes]);
+    setCajon(false);
+    setEligiendoPlantilla(true);
+  }, [user, plan, pages.length, abrirAjustes]);
 
   // ── Onboarding ────────────────────────────────────────────────────────────────────────────────────
   // Cuentas anteriores a esta función: se deducen los pasos ya cumplidos y no se lanza el tour solo
@@ -180,15 +209,24 @@ export default function Layout() {
 
   const hacerPaso = useCallback(
     async (id: PasoId) => {
-      if (id === 'pagina' && pages.length === 0) await nuevaPagina();
+      if (id === 'pagina' && pages.length === 0) await crearDesdePlantilla('blanco'); // «Hacerlo» crea una página en blanco sin pasar por el selector
       setTour(PASOS.findIndex((p) => p.id === id));
     },
-    [pages.length, nuevaPagina]
+    [pages.length, crearDesdePlantilla]
   );
   const control = useMemo(
     () => ({ iniciar: () => setTour(0), hacer: (id: PasoId) => void hacerPaso(id), activo: tour !== null }),
     [hacerPaso, tour]
   );
+
+  /** Acciones rápidas de la paleta de comandos (Ctrl+K). */
+  const accionesPaleta: Record<AccionId, () => void> = {
+    'nueva-pagina': () => void nuevaPagina(),
+    tema: toggleTheme,
+    asistente: () => setAsistente(true),
+    tutorial: () => setTour(0),
+    ajustes: () => abrirAjustes('cuenta'),
+  };
 
   const cerrarCajon = () => setCajon(false);
   /** Acciones de la barra lateral; en móvil primero se cierra el cajón. */
@@ -258,7 +296,17 @@ export default function Layout() {
         </main>
       </div>
 
-      {buscando && <SearchModal onClose={() => setBuscando(false)} />}
+      {buscando && <SearchModal onClose={() => setBuscando(false)} acciones={accionesPaleta} />}
+      {eligiendoPlantilla && (
+        <Suspense fallback={null}>
+          <PlantillasModal
+            onElegir={(id) => void crearDesdePlantilla(id)}
+            onClose={() => setEligiendoPlantilla(false)}
+            ocupado={creandoPlantilla}
+            bannerPorDefecto={profile?.bannerURL ?? null}
+          />
+        </Suspense>
+      )}
       {ajustes && (
         <Suspense fallback={null}>
           <SettingsModal key={ajustesKey} inicial={ajustes} avisoLimite={avisoLimite} onClose={() => setAjustes(null)} />

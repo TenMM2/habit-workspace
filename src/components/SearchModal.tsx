@@ -1,17 +1,34 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CalendarDays, Home, Search } from 'lucide-react';
+import { CalendarDays, GraduationCap, Home, MoonStar, Plus, Search, Settings, Sparkles } from 'lucide-react';
 import { useData } from '../context/DataContext';
+import { buscarEnPaleta, type AccionId, type ItemPaleta } from '../lib/paleta';
 
-interface Resultado {
-  clave: string;
-  etiqueta: string;
-  ruta: string;
-  icono: JSX.Element;
+interface Props {
+  onClose: () => void;
+  /** Lo que hace cada acción rápida; la paleta se cierra antes de ejecutarla. */
+  acciones: Record<AccionId, () => void>;
 }
 
-/** Buscador rápido (Ctrl+K): salta a una página o sección con el teclado. */
-export default function SearchModal({ onClose }: { onClose: () => void }) {
+const ICONO_ACCION: Record<AccionId, JSX.Element> = {
+  'nueva-pagina': <Plus size={16} />,
+  tema: <MoonStar size={16} />,
+  asistente: <Sparkles size={16} />,
+  tutorial: <GraduationCap size={16} />,
+  ajustes: <Settings size={16} />,
+};
+
+const ETIQUETA_TIPO: Record<ItemPaleta['tipo'], string> = { inicio: 'Sección', calendario: 'Sección', pagina: 'Página', habito: 'Hábito', accion: 'Acción' };
+
+function icono(r: ItemPaleta): JSX.Element {
+  if (r.tipo === 'inicio') return <Home size={16} />;
+  if (r.tipo === 'calendario') return <CalendarDays size={16} />;
+  if (r.tipo === 'accion' && r.accion) return ICONO_ACCION[r.accion];
+  return <span className="text-sm">{r.emoji}</span>;
+}
+
+/** Paleta de comandos (Ctrl+K): salta a una página o sección, encuentra hábitos y ejecuta acciones rápidas con el teclado. */
+export default function SearchModal({ onClose, acciones }: Props) {
   const { pages } = useData();
   const navigate = useNavigate();
   const [texto, setTexto] = useState('');
@@ -20,38 +37,14 @@ export default function SearchModal({ onClose }: { onClose: () => void }) {
 
   useEffect(() => inputRef.current?.focus(), []);
 
-  const resultados = useMemo<Resultado[]>(() => {
-    const todos: Resultado[] = [
-      { clave: 'inicio', etiqueta: 'Inicio', ruta: '/', icono: <Home size={16} /> },
-      { clave: 'cal', etiqueta: 'Calendario', ruta: '/calendario', icono: <CalendarDays size={16} /> },
-      ...pages.map((p) => ({
-        clave: p.id,
-        etiqueta: p.title,
-        ruta: `/p/${p.id}`,
-        icono: <span className="text-sm">{p.icon}</span>,
-      })),
-    ];
-    const t = texto.trim().toLowerCase();
-    if (!t) return todos;
-    const coincidencias = todos.filter((r) => r.etiqueta.toLowerCase().includes(t));
-    // También se buscan los hábitos por nombre; llevan a la página que los contiene
-    const habitos: Resultado[] = pages.flatMap((p) =>
-      p.habits
-        .filter((h) => h.name.toLowerCase().includes(t))
-        .map((h) => ({
-          clave: `${p.id}/${h.id}`,
-          etiqueta: `${h.name} — ${p.title}`,
-          ruta: `/p/${p.id}`,
-          icono: <span className="text-sm">{h.emoji}</span>,
-        }))
-    );
-    return [...coincidencias, ...habitos];
-  }, [pages, texto]);
+  const resultados = useMemo(() => buscarEnPaleta(texto, pages), [pages, texto]);
+  const buscando = texto.trim() !== ''; // al buscar, los resultados se mezclan por relevancia y cada uno indica de qué tipo es
 
-  function ir(r: Resultado | undefined) {
+  function ir(r: ItemPaleta | undefined) {
     if (!r) return;
-    navigate(r.ruta);
     onClose();
+    if (r.ruta) navigate(r.ruta);
+    else if (r.accion) acciones[r.accion]();
   }
 
   return (
@@ -68,7 +61,7 @@ export default function SearchModal({ onClose }: { onClose: () => void }) {
           <input
             ref={inputRef}
             className="w-full bg-transparent py-3 text-sm outline-none"
-            placeholder="Buscar páginas…"
+            placeholder="Buscar páginas, hábitos o acciones…"
             aria-label="Buscar páginas"
             value={texto}
             onChange={(e) => {
@@ -89,19 +82,27 @@ export default function SearchModal({ onClose }: { onClose: () => void }) {
             }}
           />
         </div>
-        <ul className="max-h-72 overflow-y-auto p-1">
+        <ul className="max-h-80 overflow-y-auto p-1">
           {resultados.length === 0 && <li className="px-3 py-6 text-center text-sm text-muted">Sin resultados</li>}
           {resultados.map((r, i) => (
-            <li key={r.clave}>
-              <button
-                type="button"
-                className={`flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm ${i === activo ? 'bg-hover' : ''}`}
-                onMouseEnter={() => setActivo(i)}
-                onClick={() => ir(r)}
-              >
-                {r.icono} <span className="truncate">{r.etiqueta}</span>
-              </button>
-            </li>
+            <Fragment key={r.clave}>
+              {!buscando && (i === 0 || resultados[i - 1].grupo !== r.grupo) && (
+                <li role="presentation" className="px-3 pb-1 pt-2 text-xs font-medium uppercase tracking-wide text-muted">
+                  {r.grupo}
+                </li>
+              )}
+              <li>
+                <button
+                  type="button"
+                  className={`flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm ${i === activo ? 'bg-hover' : ''}`}
+                  onMouseEnter={() => setActivo(i)}
+                  onClick={() => ir(r)}
+                >
+                  {icono(r)} <span className="truncate">{r.etiqueta}</span>
+                  {buscando && <span className="ml-auto shrink-0 text-xs text-muted">{ETIQUETA_TIPO[r.tipo]}</span>}
+                </button>
+              </li>
+            </Fragment>
           ))}
         </ul>
       </div>
