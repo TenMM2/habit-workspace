@@ -45,7 +45,9 @@ export default function Layout() {
   const [ajustes, setAjustes] = useState<PestanaAjustes | null>(null);
   const [asistente, setAsistente] = useState(false);
   const [avisoLimite, setAvisoLimite] = useState(false);
-  const creando = useRef(false); // evita páginas duplicadas (y saltarse el límite Free) con clics rápidos
+  const creando = useRef(false); // evita páginas duplicadas con clics rápidos mientras una creación está en curso
+  // Páginas que ya existen aunque `pages` aún no las muestre: así el límite Free se comprueba bien incluso justo después de crear una
+  const existentes = useRef(0);
   const [eligiendoPlantilla, setEligiendoPlantilla] = useState(false); // selector de plantillas abierto
   const [creandoPlantilla, setCreandoPlantilla] = useState(false); // mientras se crea, el selector no admite otra elección
   const [ajustesKey, setAjustesKey] = useState(0); // fuerza un modal nuevo (pestaña inicial correcta) cada vez que se abre
@@ -97,11 +99,15 @@ export default function Layout() {
     setAjustes(pestana);
   }, []);
 
+  useEffect(() => {
+    existentes.current = pages.length;
+  }, [pages.length]);
+
   /** Crea la página de una plantilla. El cerrojo y la comprobación del límite Free viven aquí, así valen para cualquier forma de llegar. */
   const crearDesdePlantilla = useCallback(
     async (id: PlantillaId) => {
       if (!user || creando.current) return;
-      if (plan === 'free' && pages.length >= FREE_PAGE_LIMIT) {
+      if (plan === 'free' && existentes.current >= FREE_PAGE_LIMIT) {
         setEligiendoPlantilla(false);
         abrirAjustes('plan', true);
         return;
@@ -112,6 +118,7 @@ export default function Layout() {
       setCreandoPlantilla(true);
       try {
         const paginaId = await crearPaginaCon(user.uid, paginaDesdePlantilla(plantilla, profile?.bannerURL ?? DEFAULT_BANNER));
+        existentes.current += 1;
         setEligiendoPlantilla(false);
         setCajon(false);
         navigate(`/p/${paginaId}`);
@@ -119,23 +126,22 @@ export default function Layout() {
         alert('No se pudo crear la página. Inténtalo de nuevo.');
       } finally {
         setCreandoPlantilla(false);
-        // Se libera tras un instante para que `pages` ya refleje la página nueva antes de comprobar el límite otra vez
-        setTimeout(() => (creando.current = false), 150);
+        creando.current = false;
       }
     },
-    [user, plan, pages.length, profile?.bannerURL, navigate, abrirAjustes]
+    [user, plan, profile?.bannerURL, navigate, abrirAjustes]
   );
 
   /** «+» / «Crear mi primera página»: con plan Free lleno avisa del límite; si no, abre el selector de plantillas. */
   const nuevaPagina = useCallback(async () => {
     if (!user) return;
-    if (plan === 'free' && pages.length >= FREE_PAGE_LIMIT) {
+    if (plan === 'free' && existentes.current >= FREE_PAGE_LIMIT) {
       abrirAjustes('plan', true);
       return;
     }
     setCajon(false);
     setEligiendoPlantilla(true);
-  }, [user, plan, pages.length, abrirAjustes]);
+  }, [user, plan, abrirAjustes]);
 
   // ── Onboarding ────────────────────────────────────────────────────────────────────────────────────
   // Cuentas anteriores a esta función: se deducen los pasos ya cumplidos y no se lanza el tour solo

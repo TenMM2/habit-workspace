@@ -36,6 +36,15 @@
 | Privilege escalation through a crafted backup | The plan and billing are not part of the format (a file containing them is rejected); the Free-plan page limit also applies when importing | `lib/backup.ts` |
 | Data loss on import | Import merges: it never deletes or overwrites existing pages, marks or notes; importing the same file twice changes nothing | `lib/backup.ts` |
 
+## Static hosting (Vercel / Cloudflare Pages)
+
+| Risk | Mitigation | Where |
+|---|---|---|
+| Clickjacking, MIME sniffing, referrer and sensor leaks | `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` with camera, microphone, geolocation, payment and USB disabled | `vercel.json`, `public/_headers` |
+| Script injection | Content-Security-Policy: `script-src 'self'` (no inline scripts, no `eval`), `object-src 'none'`, `base-uri 'self'`, `frame-ancestors 'none'`; connections limited to the same origin and the Firebase domains | `vercel.json`, `public/_headers` |
+| Stale or poisoned caches | `/sw.js` and the precache list are never cached; hashed `/assets/*` are immutable; the service worker still never caches `/api/` or other origins | `vercel.json`, `public/sw.js` |
+| Calls to a proxy that does not exist | On remote hosts the assistant does not contact `/api` unless a proxy is configured; it answers with its local engine | `lib/assistant.ts` |
+
 ## Desktop application (Electron)
 
 | Risk | Mitigation | Where |

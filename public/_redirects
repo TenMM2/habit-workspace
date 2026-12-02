@@ -1,0 +1,3 @@
+# Cloudflare Pages / Netlify: aplicación de una sola página (SPA). Los archivos que existen se sirven tal cual
+# (/assets, /sw.js, /icons…); cualquier otra ruta (/calendario, /p/abc…) devuelve index.html y la resuelve React Router.
+/*    /index.html   200

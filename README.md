@@ -17,10 +17,10 @@
 ![PWA](https://img.shields.io/badge/PWA-offline-5A0FC8?logo=pwa&logoColor=white)
 ![Electron](https://img.shields.io/badge/Electron-45-47848F?logo=electron&logoColor=white)
 ![Capacitor](https://img.shields.io/badge/Capacitor-8-119EFF?logo=capacitor&logoColor=white)
-![Unit tests](https://img.shields.io/badge/unit%20tests-92%20passing-brightgreen)
-![E2E](https://img.shields.io/badge/E2E%20checks-176%20passing-brightgreen)
+![Unit tests](https://img.shields.io/badge/unit%20tests-102%20passing-brightgreen)
+![E2E](https://img.shields.io/badge/E2E%20checks-189%20passing-brightgreen)
 
-[Security](SECURITY.md) · [Multiplatform guide](docs/MULTIPLATAFORMA.md) · [Diagrams](docs/diagramas/)
+[Live deployment](#live-deployment-vercel--cloudflare-pages) · [Security](SECURITY.md) · [Multiplatform guide](docs/MULTIPLATAFORMA.md) · [Diagrams](docs/diagramas/)
 
 </div>
 
@@ -80,16 +80,17 @@ startup. Full diagrams (architecture, data model, auth and AI flows) are in [`do
 |---|---|---|
 | Strict type-check | `tsc --noEmit` | ✅ no errors |
 | Production build | `vite build` | ✅ (main bundle 232 kB · 75 kB gzipped; no chunk-size warning) |
-| Unit / integration | Vitest + fake-indexeddb | ✅ **92 / 92** |
+| Unit / integration | Vitest + fake-indexeddb | ✅ **102 / 102** |
 | E2E — web (Chrome) | Playwright | ✅ **23 / 23** |
 | E2E — full QA audit (8 areas: auth, navigation, dashboard, pages, calendar, plans, AI assistant, race conditions) | Playwright | ✅ **64 / 64** |
 | E2E — onboarding checklist & interactive product tour | Playwright | ✅ **23 / 23** |
 | E2E — page templates, trend chart and command-palette actions | Playwright | ✅ **25 / 25** |
+| E2E — static-hosting simulation (Vercel-style headers, SPA routing, CSP, offline, clean console) | Playwright | ✅ **13 / 13** |
 | E2E — backup & restore, lazy loading and bundle size | Playwright | ✅ **11 / 11** |
 | E2E — PWA installability & **offline mode** (including lazy chunks) | Playwright + CDP | ✅ **12 / 12** |
 | E2E — Electron (also against the packaged `.exe`) | Playwright `_electron` | ✅ **18 / 18** |
 
-That is **92 unit tests + 176 E2E checks (268 in total)** across Web, PWA and Electron. The QA audit surfaced and fixed real defects, including a double-click race condition that created duplicate pages and could bypass the Free-plan limit. Beyond passing, the tests were verified to *catch regressions*: the brute-force
+That is **102 unit tests + 189 E2E checks (291 in total)** across Web, PWA and Electron. The QA audit surfaced and fixed real defects, including a double-click race condition that created duplicate pages and could bypass the Free-plan limit. Beyond passing, the tests were verified to *catch regressions*: the brute-force
 lockout and the cross-user isolation were deliberately broken, and the corresponding tests failed.
 
 ## Getting started
@@ -150,15 +151,62 @@ npm run cap:android     # build + sync + open Android Studio (requires the Andro
 ### Tests
 
 ```bash
-npm test                  # 92 unit tests
+npm test                  # 102 unit tests
 node e2e/run.mjs          # 23 web checks   (with `npm run dev` running)
 node e2e/auditoria.mjs    # 64-check QA audit (with `npm run dev` running; ~4 min)
 node e2e/onboarding.mjs  # 23 onboarding & guided-tour checks (with `npm run dev` running)
+node e2e/despliegue.mjs    # 13 hosting checks: serves dist/ like Vercel — headers, SPA routing, offline PWA, CSP, zero console errors (run `npm run build` first)
 node e2e/ux.mjs           # 25 templates / trend chart / command-palette checks (with `npm run dev` running)
 node e2e/copia.mjs        # 11 backup/restore + lazy-loading checks (with `npm run build && npm run preview` running; BASE_URL=http://localhost:4173)
 node e2e/pwa.mjs          # 12 PWA checks   (with `npm run preview` running)
 node e2e/electron.mjs     # 18 Electron checks
 ```
+
+## Live deployment (Vercel / Cloudflare Pages)
+
+Habit Workspace is a static, Local-First web app — there is no server to run and nothing to configure. Anyone can open your deployment and try the full app and the installable PWA: the data lives in each visitor's own browser.
+
+### Vercel — 30 seconds
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FTenMM2%2Fhabit-workspace)
+
+1. Click **Deploy** (or *Add New → Project → Import* this repository). Vercel detects Vite by itself.
+2. Press **Deploy** again. No environment variables are needed.
+
+From the terminal: `npx vercel --prod`.
+
+### Cloudflare Pages — 30 seconds
+
+1. *Workers & Pages → Create → Pages → Connect to Git* and choose this repository.
+2. Build command `npm run build` · output directory `dist` → **Save and Deploy**.
+
+From the terminal: `npm run build && npx wrangler pages deploy dist`. Netlify works the same way (`_redirects` and `_headers` are read there too).
+
+### What the repository already configures
+
+| File | Purpose |
+|---|---|
+| `vercel.json` | SPA routing (`/* → /index.html`), security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, a strict `Content-Security-Policy`), `/assets/*` cached as immutable and `/sw.js` never cached |
+| `public/_redirects` · `public/_headers` | The same routing, headers and caching for Cloudflare Pages / Netlify |
+| `dist/precache-manifest.json` (generated) | Lets the service worker precache every lazy chunk, so the whole app works offline after the first visit |
+
+### What visitors get
+
+- **Boots cleanly in Local-First mode** with the demo account (`Explorar demo interactiva`): no Firebase keys and no PHP server required, and an empty browser console.
+- **The AI assistant uses its deterministic local engine** instead of calling a missing API: on a static host it makes no network request at all, so no errors appear in the UI or the console.
+- **HTTPS makes it an installable, offline-capable PWA** automatically.
+
+This is checked locally by `node e2e/despliegue.mjs`, which simulates a static host (it is not a run on Vercel itself): it serves the compiled `dist/` the way Vercel would (same rewrites and headers from `vercel.json`, no PHP, a real hostname) and checks the boot, headers, caching, SPA deep links, the assistant, the service worker offline and the CSP (run `npm run build` first).
+
+### Optional upgrades
+
+| Want | Do |
+|---|---|
+| Cloud accounts and sync | Set the `VITE_FIREBASE_*` variables (see `.env.example`) in the host's *Environment Variables* and redeploy. The Firebase SDK is only downloaded in that case. |
+| Live Gemini answers | Static hosts cannot run PHP. Host `api/gemini.php` elsewhere (any PHP host), add your site to `allowed_origins` in `api/config.php`, and set `VITE_ASSISTANT_URL=https://your-proxy.example/gemini.php`. Without it the local engine keeps answering. |
+| Same-origin proxy on your own PHP server | Set `VITE_ASSISTANT=on` (the assistant skips the proxy on remote hosts unless told otherwise). |
+
+> The Content-Security-Policy already allows the Firebase domains used by Auth and Firestore. If you add other third-party services, extend `connect-src` in `vercel.json` and `public/_headers`.
 
 ## Project structure
 

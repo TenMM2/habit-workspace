@@ -19,6 +19,31 @@ export interface RespuestaAsistente {
 
 // En el móvil (Capacitor) no existe /api: se define la URL completa del proxy al compilar
 const ENDPOINT = import.meta.env.VITE_ASSISTANT_URL || '/api/gemini.php';
+
+export interface EntornoProxy {
+  /** VITE_ASSISTANT_URL: URL completa del proxy, si se definió al compilar. */
+  url?: string;
+  /** VITE_ASSISTANT: 'on' fuerza el uso del proxy en el mismo origen; 'off' lo desactiva. */
+  modo?: string;
+  protocol: string;
+  hostname: string;
+}
+
+/**
+ * ¿Hay un proxy PHP al que preguntar? En hosting estático (Vercel, Cloudflare Pages, GitHub Pages…) no existe, y
+ * preguntar igualmente dejaría un error de red en la consola del navegador en cada mensaje; allí el asistente usa
+ * directamente su motor local. Se usa el proxy cuando: se definió su URL, se activó con VITE_ASSISTANT=on, es la app
+ * de escritorio (app://, que reenvía /api al PHP) o se está en un servidor local (desarrollo, vista previa, pruebas).
+ */
+export function hayProxy({ url, modo, protocol, hostname }: EntornoProxy): boolean {
+  if (modo === 'off') return false;
+  if (url || modo === 'on') return true;
+  if (protocol === 'app:') return true;
+  return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]' || hostname.endsWith('.localhost');
+}
+
+const proxyDisponible = (): boolean =>
+  hayProxy({ url: import.meta.env.VITE_ASSISTANT_URL, modo: import.meta.env.VITE_ASSISTANT, protocol: location.protocol, hostname: location.hostname });
 const TIMEOUT_MS = 30_000;
 const MAX_MENSAJES = 12;
 
@@ -34,6 +59,7 @@ export async function preguntarAsistente(
 ): Promise<RespuestaAsistente> {
   const ultimaPregunta = [...historial].reverse().find((m) => m.rol === 'user')?.texto ?? '';
   const respaldo = (): RespuestaAsistente => ({ ...responderLocal(ultimaPregunta, analisis), origen: 'respaldo' });
+  if (!proxyDisponible()) return respaldo(); // hosting estático: motor local, sin tocar la red
 
   const controlador = new AbortController();
   const temporizador = setTimeout(() => controlador.abort(), TIMEOUT_MS);

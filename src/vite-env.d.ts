@@ -9,6 +9,8 @@ interface ImportMetaEnv {
   readonly VITE_FIREBASE_APP_ID: string;
   /** URL completa del proxy del asistente. Por defecto '/api/gemini.php' (Vite, Electron y producción). */
   readonly VITE_ASSISTANT_URL?: string;
+  /** 'on' usa el proxy en el mismo origen aunque no sea localhost (servidor propio con PHP); 'off' lo desactiva. En hosting estático no hace falta nada. */
+  readonly VITE_ASSISTANT?: string;
 }
 
 /** API expuesta por electron/preload.cjs mediante contextBridge (solo existe en la app de escritorio). */

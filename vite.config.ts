@@ -13,7 +13,7 @@ function listaDeActivos(): Plugin {
     generateBundle(_, bundle) {
       const activos = Object.keys(bundle)
         // Los trozos de Firebase no se precachean (en modo local nunca se usan); si se necesitan, el SW los guarda al pedirlos
-        .filter((f) => /\.(js|css)$/.test(f) && !f.startsWith('assets/firebase-'))
+        .filter((f) => /\.(js|css)$/.test(f) && !f.startsWith('assets/firebase'))
         .map((f) => '/' + f);
       this.emitFile({ type: 'asset', fileName: 'precache-manifest.json', source: JSON.stringify(activos) });
     },
