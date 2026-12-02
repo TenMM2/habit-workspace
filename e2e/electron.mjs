@@ -110,9 +110,9 @@ await paso('Proxy: POST inválido llega al PHP (400) o responde 503 si no hay se
   return estado === 400 ? 'PHP respondió 400 (proxy activo)' : '503 (sin servidor PHP: modo respaldo)';
 });
 
-await paso('Explorar demo interactiva y ver el dashboard', async () => {
+await paso('Probar demo interactiva sin cuenta y ver el dashboard', async () => {
   // noWaitAfter: Playwright espera a que acabe la "navegación" y con el protocolo app:// no la da por terminada
-  await page.getByRole('button', { name: 'Explorar demo interactiva' }).click({ noWaitAfter: true });
+  await page.getByRole('button', { name: 'Probar demo interactiva sin cuenta' }).click({ noWaitAfter: true });
   await page.getByText('días de racha').waitFor({ timeout: 10000 });
 });
 

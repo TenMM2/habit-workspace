@@ -85,7 +85,7 @@ await paso('SIN CONEXIÓN: la app arranca desde la caché', async () => {
 });
 
 await paso('SIN CONEXIÓN: se puede entrar y usar la app (datos locales)', async () => {
-  await page.getByRole('button', { name: 'Explorar demo interactiva' }).click();
+  await page.getByRole('button', { name: 'Probar demo interactiva sin cuenta' }).click();
   await page.getByText('días de racha').waitFor({ timeout: 8000 });
   await page.locator('main').getByRole('link', { name: 'Mi rutina diaria' }).click();
   await page.getByRole('table', { name: 'Seguimiento diario' }).waitFor();

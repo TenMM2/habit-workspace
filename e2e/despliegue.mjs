@@ -89,8 +89,8 @@ await paso('El build incluye lo necesario para el hosting (_redirects, _headers,
 });
 await paso('Arranque limpio sin PHP ni Firebase: login en modo local, sin errores ni avisos en la consola', async () => {
   await page.goto(ORIGEN + '/login');
-  await page.getByRole('button', { name: 'Explorar demo interactiva' }).waitFor();
-  await page.getByText('Modo local').waitFor();
+  await page.getByRole('button', { name: 'Probar demo interactiva sin cuenta' }).waitFor();
+  await page.getByRole('heading', { name: 'Bienvenido de nuevo' }).waitFor();
   await page.waitForTimeout(1500);
   exigir(consola.length === 0, 'consola: ' + consola.join(' || '));
   exigir(fallosDeRed.length === 0, 'peticiones fallidas: ' + fallosDeRed.join(' || '));
@@ -122,7 +122,7 @@ await paso('SPA: una ruta profunda sin sesión devuelve la aplicación (no un 40
   await page.waitForURL('**/login');
 });
 await paso('Cuenta demo: entra, el panel carga y recargar una página de hábitos (/p/…) no da 404', async () => {
-  await page.getByRole('button', { name: 'Explorar demo interactiva' }).click();
+  await page.getByRole('button', { name: 'Probar demo interactiva sin cuenta' }).click();
   await page.waitForFunction(() => !location.pathname.includes('login'));
   await page.goto(ORIGEN + '/');
   await page.getByText('hábitos de hoy').waitFor();

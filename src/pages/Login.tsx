@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { mensajeDeError, useAuth } from '../context/AuthContext';
-import AuthShell from '../components/AuthShell';
+import AuthShell, { AvisoGoogle, Divisor } from '../components/AuthShell';
 import GoogleButton from '../components/GoogleButton';
 import { backend, modoLocal } from '../backend';
 import { DEMO_EMAIL, DEMO_PASSWORD } from '../backend/local/seed';
@@ -17,7 +17,7 @@ export default function Login() {
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [busy, setBusy] = useState(false);
-  const [avisoGoogle, setAvisoGoogle] = useState(false); // sin Firebase, explica por qué «Continuar con Google» no está activo
+  const [avisoGoogle, setAvisoGoogle] = useState(false); // sin Firebase, una línea explica por qué Google aún no está disponible
 
   if (!loading && user) return <Navigate to={destino} replace />;
 
@@ -38,7 +38,6 @@ export default function Login() {
 
   function conGoogle() {
     if (!backend.supportsGoogle) {
-      // En modo local no hay Firebase: en vez de ocultar el botón se explica qué hace falta para activarlo
       setError('');
       setInfo('');
       setAvisoGoogle(true);
@@ -54,7 +53,7 @@ export default function Login() {
 
   function olvido() {
     if (!email.trim()) {
-      setError('Escribe tu correo arriba y vuelve a pulsar "¿Olvidaste la contraseña?".');
+      setError('Escribe tu correo y vuelve a pulsar «¿Olvidaste la contraseña?».');
       return;
     }
     void ejecutar(
@@ -65,70 +64,58 @@ export default function Login() {
 
   return (
     <AuthShell title="Bienvenido de nuevo" subtitle="Entra para seguir con tus hábitos.">
-      <div className="grid gap-2">
-        {modoLocal && (
-          <button
-            type="button"
-            className="btn w-full"
-            disabled={busy}
-            onClick={() => void ejecutar(() => login(DEMO_EMAIL, DEMO_PASSWORD), () => navigate(destino, { replace: true }))}
-          >
-            Explorar demo interactiva
-          </button>
-        )}
-        <GoogleButton disabled={busy} onClick={conGoogle} />
-      </div>
-      {avisoGoogle && (
-        <div role="status" className="mt-3 rounded-md border border-line bg-side p-3 text-sm" data-testid="aviso-google">
-          <strong>El acceso con Google aún no está activado.</strong> Necesita las credenciales de Firebase: copia <code>.env.example</code> como <code>.env</code> y
-          rellena las variables <code>VITE_FIREBASE_*</code> (o añádelas en las variables de entorno de tu hosting) y vuelve a compilar. Mientras tanto puedes
-          explorar la demo o crear una cuenta con tu correo: todo funciona igual, guardado en este navegador.
-        </div>
-      )}
-      <p className="my-4 text-center text-xs text-muted">o con tu correo</p>
+      <GoogleButton disabled={busy} onClick={conGoogle} />
+      {avisoGoogle && <AvisoGoogle />}
+
+      <Divisor />
 
       <form onSubmit={enviar} className="grid gap-3" noValidate>
-        <label className="grid gap-1 text-sm text-muted">
-          Correo
-          <input
-            className="input"
-            type="email"
-            autoComplete="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-        </label>
-        <label className="grid gap-1 text-sm text-muted">
-          Contraseña
-          <input
-            className="input"
-            type="password"
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </label>
+        <div className="grid gap-1.5">
+          <label htmlFor="login-correo" className="text-xs font-medium text-muted">
+            Correo
+          </label>
+          <input id="login-correo" className="input !h-10" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        </div>
 
-        <div className="min-h-5 text-sm" role="alert" aria-live="polite">
+        <div className="grid gap-1.5">
+          <div className="flex items-center justify-between">
+            <label htmlFor="login-clave" className="text-xs font-medium text-muted">
+              Contraseña
+            </label>
+            <button type="button" className="text-xs text-accent hover:underline" onClick={olvido} disabled={busy}>
+              ¿Olvidaste la contraseña?
+            </button>
+          </div>
+          <input id="login-clave" className="input !h-10" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+        </div>
+
+        <div className="min-h-4 text-xs" role="alert" aria-live="polite">
           {error && <span className="text-red-500">{error}</span>}
           {info && <span className="text-muted">{info}</span>}
         </div>
 
-        <button className="btn btn-primary" type="submit" disabled={busy || !email || !password}>
+        <button className="btn btn-primary !h-10 w-full" type="submit" disabled={busy || !email || !password}>
           {busy ? 'Entrando…' : 'Entrar'}
-        </button>
-        <button type="button" className="btn w-full" disabled={busy} onClick={() => navigate('/registro')}>
-          Crear una cuenta nueva
         </button>
       </form>
 
-      <div className="mt-4 text-sm">
-        <button type="button" className="text-accent hover:underline" onClick={olvido} disabled={busy}>
-          ¿Olvidaste la contraseña?
+      <p className="mt-3 text-center text-sm text-muted">
+        ¿No tienes cuenta?{' '}
+        <Link to="/registro" className="font-medium text-accent hover:underline">
+          Regístrate
+        </Link>
+      </p>
+
+      {modoLocal && (
+        <button
+          type="button"
+          className="mt-3 w-full rounded-md py-2 text-center text-sm text-muted transition-colors hover:bg-hover hover:text-fg disabled:opacity-50"
+          disabled={busy}
+          onClick={() => void ejecutar(() => login(DEMO_EMAIL, DEMO_PASSWORD), () => navigate(destino, { replace: true }))}
+        >
+          Probar demo interactiva sin cuenta
         </button>
-      </div>
+      )}
     </AuthShell>
   );
 }

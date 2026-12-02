@@ -44,7 +44,7 @@ const cerrarAjustes = async () => {
 };
 const entrarDemo = async () => {
   await page.goto(BASE + '/login');
-  await page.getByRole('button', { name: 'Explorar demo interactiva' }).click();
+  await page.getByRole('button', { name: 'Probar demo interactiva sin cuenta' }).click();
   await page.waitForFunction(() => !location.pathname.includes('login'));
   await page.goto(BASE + '/');
   await page.getByText('hábitos de hoy').waitFor();
@@ -81,7 +81,7 @@ await paso('Carga inicial (/login): solo el paquete principal (< 500 kB), sin Fi
     if (/\/assets\/.*\.js/.test(u)) js.push({ u, n: (await r.body().catch(() => Buffer.alloc(0))).length });
   });
   await page.goto(BASE + '/login');
-  await page.getByRole('button', { name: 'Explorar demo interactiva' }).waitFor();
+  await page.getByRole('button', { name: 'Probar demo interactiva sin cuenta' }).waitFor();
   await page.waitForTimeout(800);
   const nombres = js.map((x) => x.u.split('/').pop());
   exigir(!nombres.some((n) => /firebase/i.test(n)), 'se descargó Firebase en modo local: ' + nombres.join(', '));

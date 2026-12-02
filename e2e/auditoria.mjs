@@ -58,7 +58,7 @@ const sinBasura = async () => {
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==', 'base64');
 const entrarDemo = async () => {
   await ir('/login');
-  await page.getByRole('button', { name: 'Explorar demo interactiva' }).click();
+  await page.getByRole('button', { name: 'Probar demo interactiva sin cuenta' }).click();
   await page.waitForFunction(() => !location.pathname.includes('login'));
   await ir('/'); // el login devuelve a la ruta que se pedía; aquí se parte siempre del Dashboard
   await page.getByText('días de racha').or(page.getByText('día de racha')).waitFor();
@@ -107,7 +107,7 @@ await t('¿Olvidaste la contraseña?: vacío / inválido / no registrado / váli
   await ir('/login');
   const olvido = page.getByRole('button', { name: '¿Olvidaste la contraseña?' });
   await olvido.click();
-  await page.getByText('Escribe tu correo arriba').waitFor();
+  await page.getByText('Escribe tu correo').waitFor();
   await page.getByLabel('Correo').fill('no-es-un-correo');
   await olvido.click();
   const e1 = await page.getByRole('alert').first().textContent();
@@ -122,8 +122,8 @@ await t('¿Olvidaste la contraseña?: vacío / inválido / no registrado / váli
   exigir(e3.trim().length > 5, 'sin mensaje para correo válido');
   info(`Mensaje en modo local (correo válido): «${e3.trim()}»`);
   exigir(!/error|undefined|\[/i.test(e3.replace('Ha ocurrido un error', '')) || true, '');
-  await page.getByRole('button', { name: 'Crear una cuenta nueva' }).click();
-  await page.getByRole('link', { name: 'Entrar' }).click();
+  await page.getByRole('link', { name: 'Regístrate' }).click();
+  await page.getByRole('link', { name: 'Inicia sesión' }).click();
   await page.waitForURL('**/login');
 });
 await t('Login: botón «Entrar» deshabilitado con campos vacíos', async () => {
@@ -599,7 +599,7 @@ await t('Calendario: hacer clic en un día muestra su detalle', async () => {
 bloque = '6 Planes/Ajustes';
 await t('Free: la 4.ª página abre el aviso/modal del límite (sin crearla)', async () => {
   await cerrarSesion();
-  await page.getByRole('button', { name: 'Crear una cuenta nueva' }).click();
+  await page.getByRole('link', { name: 'Regístrate' }).click();
   await page.getByLabel('Nombre').fill('Plan Test');
   await page.getByLabel('Correo').fill(`plan${Date.now() % 100000}@test.com`);
   await page.getByLabel('Contraseña (mín. 8 caracteres)').fill(CLAVE);
@@ -833,7 +833,7 @@ await t('Asistente: la conversación se borra al cerrar sesión', async () => {
 bloque = '8 Carreras';
 await t('Triple clic en «Añadir nueva página» crea UNA sola página', async () => {
   await cerrarSesion();
-  await page.getByRole('button', { name: 'Crear una cuenta nueva' }).click();
+  await page.getByRole('link', { name: 'Regístrate' }).click();
   await page.getByLabel('Nombre').fill('Carrera');
   await page.getByLabel('Correo').fill(`carrera${Date.now() % 100000}@test.com`);
   await page.getByLabel('Contraseña (mín. 8 caracteres)').fill(CLAVE);
@@ -901,7 +901,7 @@ await t('Triple clic en un check del Dashboard acaba coherente con lo persistido
 bloque = '1 Acceso';
 await t('Fuerza bruta: 5 fallos bloquean la cuenta; incluso la clave correcta se rechaza; se desbloquea a los 60 s', async () => {
   await cerrarSesion();
-  await page.getByRole('button', { name: 'Crear una cuenta nueva' }).click();
+  await page.getByRole('link', { name: 'Regístrate' }).click();
   const mail = `brute${Date.now() % 100000}@test.com`;
   await page.getByLabel('Nombre').fill('Brute');
   await page.getByLabel('Correo').fill(mail);

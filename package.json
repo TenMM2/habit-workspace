@@ -20,7 +20,8 @@
     "desktop:pack": "npm run build && node scripts/empaquetar.mjs",
     "cap:sync": "npm run build && cap sync",
     "cap:android": "npm run build && cap sync android && cap open android",
-    "icons": "node scripts/generar-iconos.mjs"
+    "icons": "node scripts/generar-iconos.mjs",
+    "firebase:env": "node scripts/firebase-env.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.3",

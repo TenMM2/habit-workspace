@@ -320,7 +320,7 @@ await paso('Cuenta demo: lista con estados mezclados («✓ Hecho» y «Hacerlo�
   await page.locator('aside:visible').first().getByRole('button').filter({ has: page.locator('svg.lucide-chevron-up') }).click();
   await page.getByRole('button', { name: 'Cerrar sesión' }).click();
   await page.waitForURL('**/login');
-  await page.getByRole('button', { name: 'Explorar demo interactiva' }).click();
+  await page.getByRole('button', { name: 'Probar demo interactiva sin cuenta' }).click();
   await page.waitForFunction(() => !location.pathname.includes('login'));
   await page.goto(BASE + '/');
   await panel().waitFor();

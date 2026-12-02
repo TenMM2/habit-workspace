@@ -36,7 +36,7 @@ const sinScrollLateral = async () =>
 await paso('Ruta protegida: /calendario sin sesión redirige a /login', async () => {
   await page.goto(BASE + '/calendario');
   await page.waitForURL('**/login');
-  await page.getByText('Modo local').waitFor();
+  await page.getByRole('heading', { name: 'Bienvenido de nuevo' }).waitFor();
 });
 
 await paso('Login con contraseña incorrecta muestra error', async () => {
@@ -46,8 +46,8 @@ await paso('Login con contraseña incorrecta muestra error', async () => {
   await page.getByText('Correo o contraseña incorrectos').waitFor();
 });
 
-await paso('Explorar demo interactiva → vuelve a la ruta que pedía (/calendario)', async () => {
-  await page.getByRole('button', { name: 'Explorar demo interactiva' }).click();
+await paso('Probar demo interactiva sin cuenta → vuelve a la ruta que pedía (/calendario)', async () => {
+  await page.getByRole('button', { name: 'Probar demo interactiva sin cuenta' }).click();
   await page.waitForURL('**/calendario');
 });
 
@@ -214,7 +214,7 @@ await paso('Cerrar sesión devuelve al login y cierra el acceso', async () => {
 });
 
 await paso('Registro de un usuario nuevo y aislamiento: no ve las páginas del demo', async () => {
-  await page.getByRole('button', { name: 'Crear una cuenta nueva' }).click();
+  await page.getByRole('link', { name: 'Regístrate' }).click();
   await page.getByLabel('Nombre').fill('Ana Test');
   await page.getByLabel('Correo').fill('ana@test.com');
   await page.getByLabel('Contraseña (mín. 8 caracteres)').fill('secreto123');

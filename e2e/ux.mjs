@@ -166,7 +166,7 @@ await paso('Con la cuenta demo (3 páginas posibles) el selector es accesible po
 // ───────────── Gráfico de tendencia ─────────────
 await paso('Cuenta demo: el gráfico de los últimos 14 días muestra 14 barras con los porcentajes reales', async () => {
   await cerrarSesion();
-  await page.getByRole('button', { name: 'Explorar demo interactiva' }).click();
+  await page.getByRole('button', { name: 'Probar demo interactiva sin cuenta' }).click();
   await page.waitForFunction(() => !location.pathname.includes('login'));
   await page.goto(BASE + '/');
   await page.getByText('hábitos de hoy').waitFor();
