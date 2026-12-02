@@ -2,7 +2,7 @@
 // Requisitos: npm run build (genera dist/), playwright-core. Para probar el proxy: npm run api.
 // Uso: node e2e/electron.mjs                      (ejecuta con `electron .`)
 //      EXE="release/HabitWorkspace-win32-x64/HabitWorkspace.exe" node e2e/electron.mjs   (app empaquetada)
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -153,6 +153,36 @@ await paso('Ajustes → Apariencia muestra que es la app de escritorio', async (
   await page.getByRole('tab', { name: /Apariencia/ }).click();
   await page.getByTestId('info-escritorio').waitFor();
   return (await page.getByTestId('info-escritorio').textContent()).trim();
+});
+
+await paso('Copia de seguridad en escritorio: «Exportar datos (.json)» descarga un JSON válido (se captura en el proceso principal)', async () => {
+  // Playwright no emite «download» en ventanas de Electron: se engancha will-download de la sesión y se guarda en una ruta temporal
+  const destino = join(perfil, 'copia-exportada.json');
+  await app.evaluate(({ session }, ruta) => {
+    globalThis.__descarga = 'pendiente';
+    session.defaultSession.once('will-download', (_e, item) => {
+      globalThis.__nombre = item.getFilename();
+      item.setSavePath(ruta);
+      item.once('done', (_e2, estado) => (globalThis.__descarga = estado));
+    });
+  }, destino);
+  await page.getByRole('tab', { name: /Mi cuenta/ }).click();
+  await page.getByRole('button', { name: 'Exportar datos (.json)' }).click({ noWaitAfter: true });
+  await page.getByText(/Copia exportada:/).waitFor();
+  const estado = await (async () => {
+    for (let i = 0; i < 50; i++) {
+      const e = await app.evaluate(() => globalThis.__descarga);
+      if (e !== 'pendiente') return e;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    return 'sin descarga';
+  })();
+  if (estado !== 'completed') throw new Error('descarga: ' + estado);
+  const nombre = await app.evaluate(() => globalThis.__nombre);
+  if (!/^habit-workspace-copia-.*.json$/.test(nombre)) throw new Error('nombre: ' + nombre);
+  const copia = JSON.parse(readFileSync(destino, 'utf8'));
+  if (copia.app !== 'habit-workspace-backup' || !Array.isArray(copia.pages) || copia.pages.length < 1) throw new Error('estructura inválida');
+  await page.keyboard.press('Escape');
 });
 
 await paso('El tema oscuro/claro funciona en escritorio', async () => {

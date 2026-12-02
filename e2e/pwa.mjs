@@ -70,6 +70,11 @@ await paso('El app shell queda en caché (index, JS y CSS con hash)', async () =
   const js = claves.filter((c) => /^\/assets\/.+\.js$/.test(c)).length;
   const css = claves.filter((c) => /^\/assets\/.+\.css$/.test(c)).length;
   if (!claves.includes('/index.html') || js < 1 || css < 1) throw new Error(JSON.stringify(claves));
+  // Los trozos que se cargan bajo demanda también se precachean (si no, esas pantallas fallarían sin conexión)
+  for (const trozo of ['CalendarView', 'HabitPageView', 'SettingsModal', 'AssistantWidget', 'OnboardingTour']) {
+    if (!claves.some((c) => c.startsWith('/assets/' + trozo))) throw new Error('falta en caché el trozo ' + trozo);
+  }
+  if (claves.some((c) => c.startsWith('/assets/firebase-'))) throw new Error('se precachea Firebase en modo local');
   return `${claves.length} recursos`;
 });
 
@@ -89,6 +94,16 @@ await paso('SIN CONEXIÓN: se puede entrar y usar la app (datos locales)', async
 await paso('SIN CONEXIÓN: una ruta profunda recargada también funciona (fallback a index)', async () => {
   await page.reload();
   await page.getByRole('table', { name: 'Seguimiento diario' }).waitFor({ timeout: 8000 });
+});
+
+await paso('SIN CONEXIÓN: Calendario y Ajustes (con la copia de seguridad) cargan sus trozos desde la caché', async () => {
+  await page.locator('aside:visible').first().getByRole('link', { name: 'Calendario' }).click();
+  await page.locator('button[aria-pressed][title]').first().waitFor({ timeout: 8000 });
+  await page.locator('aside:visible').first().getByRole('button', { name: 'Mejorar plan' }).click();
+  await page.getByRole('dialog', { name: 'Ajustes' }).waitFor({ timeout: 8000 });
+  await page.getByRole('tab', { name: /Mi cuenta/ }).click();
+  await page.getByRole('button', { name: 'Exportar datos (.json)' }).waitFor();
+  await page.keyboard.press('Escape');
 });
 
 await paso('SIN CONEXIÓN: el asistente cae al modo de respaldo en vez de romperse', async () => {

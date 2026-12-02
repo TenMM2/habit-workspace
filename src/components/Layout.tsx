@@ -1,12 +1,15 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { PanelLeft } from 'lucide-react';
 import Sidebar from './Sidebar';
 import SearchModal from './SearchModal';
-import SettingsModal, { type PestanaAjustes } from './SettingsModal';
-import AssistantWidget from './AssistantWidget';
+import type { PestanaAjustes } from './SettingsModal';
+import Cargando from './Cargando';
 import ThemeToggle from './ThemeToggle';
-import OnboardingTour from './OnboardingTour';
+// Partes que no hacen falta para pintar la primera pantalla: se descargan aparte
+const SettingsModal = lazy(() => import('./SettingsModal'));
+const AssistantWidget = lazy(() => import('./AssistantWidget'));
+const OnboardingTour = lazy(() => import('./OnboardingTour'));
 import { TourContext } from '../context/TourContext';
 import { guardarOnboarding, inferirPasos, PASOS, type PasoId } from '../lib/onboarding';
 import { useAuth } from '../context/AuthContext';
@@ -50,6 +53,23 @@ export default function Layout() {
       /* sin almacenamiento: no se recuerda */
     }
   }, [colapsada]);
+
+  // Con el navegador libre se precargan los trozos diferidos: al abrirlos no hay espera ni parpadeo
+  useEffect(() => {
+    const precargar = () => {
+      void import('./SettingsModal');
+      void import('./AssistantWidget');
+      void import('./OnboardingTour');
+      void import('../pages/CalendarView');
+      void import('../pages/HabitPageView');
+    };
+    if ('requestIdleCallback' in window) {
+      const id = window.requestIdleCallback(precargar, { timeout: 3000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = setTimeout(precargar, 1500);
+    return () => clearTimeout(id);
+  }, []);
 
   // Atajo Ctrl+K / Cmd+K
   useEffect(() => {
@@ -232,14 +252,23 @@ export default function Layout() {
           </div>
         )}
         <main className="min-h-0 flex-1 overflow-y-auto">
-          <Outlet context={{ nuevaPagina: () => void nuevaPagina() }} />
+          <Suspense fallback={<Cargando />}>
+            <Outlet context={{ nuevaPagina: () => void nuevaPagina() }} />
+          </Suspense>
         </main>
       </div>
 
       {buscando && <SearchModal onClose={() => setBuscando(false)} />}
-      {ajustes && <SettingsModal key={ajustesKey} inicial={ajustes} avisoLimite={avisoLimite} onClose={() => setAjustes(null)} />}
-      <AssistantWidget abierto={asistente} onAbrir={setAsistente} onNecesitaPlan={() => abrirAjustes('plan', true)} />
+      {ajustes && (
+        <Suspense fallback={null}>
+          <SettingsModal key={ajustesKey} inicial={ajustes} avisoLimite={avisoLimite} onClose={() => setAjustes(null)} />
+        </Suspense>
+      )}
+      <Suspense fallback={<div aria-hidden="true" className="fixed bottom-4 right-4 z-40 h-12 w-12 rounded-full bg-accent opacity-60" />}>
+        <AssistantWidget abierto={asistente} onAbrir={setAsistente} onNecesitaPlan={() => abrirAjustes('plan', true)} />
+      </Suspense>
       {tour !== null && pasoActual && destino && (
+        <Suspense fallback={null}>
         <OnboardingTour
           indice={tour}
           total={PASOS.length}
@@ -250,6 +279,7 @@ export default function Layout() {
           onSiguiente={() => setTour((i) => (i === null ? i : Math.min(PASOS.length - 1, i + 1)))}
           onCerrar={cerrarTour}
         />
+        </Suspense>
       )}
     </div>
     </TourContext.Provider>

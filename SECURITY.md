@@ -25,6 +25,17 @@
 | Internal proxy files | `.htaccess` denies `config.php` and `config.sample.php` on Apache | `api/.htaccess` |
 | Service unavailable / quota | Automatic retry on 429/500/503, then a deterministic local fallback assistant | `api/gemini.php`, `lib/assistantLocal.ts` |
 
+## Backup & restore (`.json`)
+
+| Risk | Mitigation | Where |
+|---|---|---|
+| Malformed or malicious backup file | Strict validation before anything is written: exact schema and types, unknown fields rejected, length and count limits, valid calendar dates, habit ids that must exist in the page, 5 MB cap checked before reading the file; the validator builds fresh objects and never reuses the parsed input | `lib/backupFormat.ts` |
+| Prototype pollution (`__proto__`, `constructor`) | Such keys are not part of the schema and are rejected; only own, whitelisted keys are copied | `lib/backupFormat.ts` |
+| Script / dangerous URL injection in images | Only `https://`, `preset:N` or embedded PNG/JPG/WebP/GIF data URLs of bounded size; `javascript:`, `http:`, `file:`, SVG and HTML data URLs are rejected; text is stored as plain text and React escapes it on render | `lib/backupFormat.ts` |
+| Leaking data of other users or secrets | Export reads only through the signed-in user's `uid` (enforced by Firestore rules / `exigirUsuario`) and never includes email, password hash, session, plan or billing | `lib/backup.ts` |
+| Privilege escalation through a crafted backup | The plan and billing are not part of the format (a file containing them is rejected); the Free-plan page limit also applies when importing | `lib/backup.ts` |
+| Data loss on import | Import merges: it never deletes or overwrites existing pages, marks or notes; importing the same file twice changes nothing | `lib/backup.ts` |
+
 ## Desktop application (Electron)
 
 | Risk | Mitigation | Where |

@@ -3,11 +3,15 @@ import { Upload } from 'lucide-react';
 import { backend } from '../../backend';
 import { useAuth } from '../../context/AuthContext';
 import { useData } from '../../context/DataContext';
+import { crearCopias } from '../../lib/backup';
+import { CopiaError, MAX_BYTES, nombreDeArchivo, validarCopia } from '../../lib/backupFormat';
 import { BANNER_PRESETS, presetGradient } from '../../lib/banners';
 import { actualizarPerfil } from '../../lib/db';
 import { comprimirImagen } from '../../lib/image';
 import Estado from './Estado';
 import { useAccion } from './useAccion';
+
+const copias = crearCopias(backend);
 
 function Seccion({ titulo, children, tour }: { titulo: string; children: React.ReactNode; tour?: string }) {
   return (
@@ -28,6 +32,9 @@ export default function AccountPanel() {
   const banner = useAccion();
   const correo = useAccion();
   const clave = useAccion();
+  const copia = useAccion();
+  const [progreso, setProgreso] = useState('');
+  const ficheroCopia = useRef<HTMLInputElement>(null);
 
   const [nuevoNombre, setNuevoNombre] = useState(profile?.displayName ?? user?.displayName ?? '');
   const [nuevoCorreo, setNuevoCorreo] = useState('');
@@ -44,6 +51,40 @@ export default function AccountPanel() {
       const data = await comprimirImagen(file, ancho, alto);
       await actualizarPerfil(uid, { [campo]: data });
     }, 'Imagen actualizada.');
+  }
+
+  function exportarCopia() {
+    void copia.ejecutar(async () => {
+      const c = await copias.exportar(uid);
+      const blob = new Blob([JSON.stringify(c, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = nombreDeArchivo();
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      const dias = c.pages.reduce((n, p) => n + Object.keys(p.days).length, 0);
+      return `Copia exportada: ${c.pages.length} ${c.pages.length === 1 ? 'página' : 'páginas'} y ${dias} ${dias === 1 ? 'día' : 'días'} con registros.`;
+    });
+  }
+
+  async function importarCopia(file: File | undefined) {
+    if (!file) return;
+    if (file.size > MAX_BYTES) return copia.falla(`El archivo es demasiado grande (máx. ${MAX_BYTES / 1024 / 1024} MB).`);
+    await copia.ejecutar(async () => {
+      const r = validarCopia(await file.text());
+      if (!r.ok) throw new CopiaError(r.error);
+      const res = await copias.importar(uid, r.copia, (h, t) => setProgreso(`Importando… ${h} de ${t}`));
+      const partes = [
+        res.paginasNuevas > 0 && `${res.paginasNuevas} ${res.paginasNuevas === 1 ? 'página nueva' : 'páginas nuevas'}`,
+        res.paginasFusionadas > 0 && `${res.paginasFusionadas} ${res.paginasFusionadas === 1 ? 'página fusionada' : 'páginas fusionadas'}`,
+        `${res.marcas} ${res.marcas === 1 ? 'marca' : 'marcas'} en ${res.dias} ${res.dias === 1 ? 'día' : 'días'}`,
+      ].filter(Boolean);
+      return `Copia importada: ${partes.join(', ')}.`;
+    });
+    setProgreso('');
   }
 
   function guardarNombre(e: FormEvent) {
@@ -171,6 +212,39 @@ export default function AccountPanel() {
           </button>
         </form>
         <Estado estado={correo.estado} />
+      </Seccion>
+
+      <Seccion titulo="Copia de seguridad (Local-First)">
+        <p className="text-sm text-muted">
+          Tus datos viven en este dispositivo. Descarga una copia para no perderlos o llevarlos a otro equipo. Al importar, lo que ya tienes no se borra:
+          las páginas iguales se fusionan y las demás se añaden.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn" disabled={copia.ocupado} onClick={exportarCopia}>
+            Exportar datos (.json)
+          </button>
+          <button type="button" className="btn" disabled={copia.ocupado} onClick={() => ficheroCopia.current?.click()}>
+            Importar copia (.json)
+          </button>
+          <input
+            ref={ficheroCopia}
+            type="file"
+            accept=".json,application/json"
+            className="hidden"
+            aria-label="Archivo de copia de seguridad"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = '';
+              void importarCopia(f);
+            }}
+          />
+        </div>
+        {progreso && (
+          <div className="text-sm text-muted" role="status">
+            {progreso}
+          </div>
+        )}
+        <Estado estado={copia.estado} />
       </Seccion>
 
       <Seccion titulo="Contraseña">

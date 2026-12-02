@@ -221,6 +221,7 @@ await paso('Registro de un usuario nuevo y aislamiento: no ve las páginas del d
   await page.getByLabel('Repite la contraseña').fill('secreto123');
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await page.getByText('Aún no tienes páginas').waitFor();
+  await page.getByRole('dialog', { name: 'Tour guiado' }).waitFor({ timeout: 5000 }).catch(() => {}); // el tour llega tras su descarga diferida
   await page.keyboard.press('Escape'); // cierra el tour guiado que se lanza solo en cuentas nuevas
   const visibles = await page.locator('aside').first().getByText('Rutina editada').count();
   if (visibles) throw new Error('¡ve páginas de otro usuario!');

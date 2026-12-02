@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { mensajeDeError } from '../../context/AuthContext';
+import { CopiaError } from '../../lib/backupFormat';
 import { ImagenError } from '../../lib/image';
 
 export interface EstadoAccion {
@@ -20,7 +21,7 @@ export function useAccion() {
       setEstado({ tipo: 'ok', texto: aviso || exito });
       return true;
     } catch (e) {
-      setEstado({ tipo: 'error', texto: e instanceof ImagenError ? e.message : mensajeDeError(e) });
+      setEstado({ tipo: 'error', texto: e instanceof ImagenError || e instanceof CopiaError ? e.message : mensajeDeError(e) });
       return false;
     } finally {
       setOcupado(false);

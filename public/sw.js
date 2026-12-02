@@ -22,11 +22,21 @@ const BASE = [
   '/icons/apple-touch-icon.png',
 ];
 
-/** Archivos con hash (/assets/...) que referencia el index.html actual. */
+/**
+ * Archivos con hash (/assets/...) de esta versión: los que enlaza el index.html y, además, los trozos que se
+ * cargan bajo demanda (calendario, ajustes, asistente…), que lista precache-manifest.json al compilar. Así toda la
+ * aplicación funciona sin conexión aunque esas pantallas no se hayan visitado antes.
+ */
 async function activosDelIndex() {
   const respuesta = await fetch('/index.html', { cache: 'no-store' });
   const html = await respuesta.text();
-  return [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1]);
+  const delIndex = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1]);
+  try {
+    const lista = await (await fetch('/precache-manifest.json', { cache: 'no-store' })).json();
+    return [...new Set([...delIndex, ...lista.filter((r) => typeof r === 'string' && r.startsWith('/assets/'))])];
+  } catch {
+    return delIndex; // sin manifiesto (p. ej. servidor antiguo): se cachea al menos lo imprescindible
+  }
 }
 
 self.addEventListener('install', (evento) => {
@@ -71,7 +81,9 @@ self.addEventListener('fetch', (evento) => {
   }
 
   evento.respondWith(
-    caches.match(peticion).then(
+    // ignoreVary: el servidor responde `Vary: Origin` y los módulos cargados bajo demanda (import()) pueden enviar esa
+    // cabecera aunque el precacheo no la enviara; sin esto, esos trozos no se reconocerían en la caché y fallarían sin conexión
+    caches.match(peticion, { ignoreVary: true }).then(
       (guardada) =>
         guardada ??
         fetch(peticion).then((respuesta) => {

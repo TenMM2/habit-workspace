@@ -1,11 +1,14 @@
+import { lazy } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import ProtectedRoute from './components/ProtectedRoute';
 import Layout from './components/Layout';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import HomeRoute from './pages/HomeRoute';
-import CalendarView from './pages/CalendarView';
-import HabitPageView from './pages/HabitPageView';
+
+// Estas dos pantallas se descargan al visitarlas (y se precargan cuando el navegador está libre)
+const CalendarView = lazy(() => import('./pages/CalendarView'));
+const HabitPageView = lazy(() => import('./pages/HabitPageView'));
 
 export default function App() {
   return (
